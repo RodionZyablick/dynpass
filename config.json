@@ -1,0 +1,6 @@
+{
+  "language": "auto",
+  "passwordLength": 12,
+  "digitsOnly": false,
+  "proxy": ""
+}
