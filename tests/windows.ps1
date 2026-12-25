@@ -1,4 +1,5 @@
-﻿# Real Windows API check. Creates a temporary local user, needs admin rights. Meant for CI.
+﻿# Real Windows API check for CI. Needs admin rights, creates a temporary user
+# and CHANGES THE PASSWORD POLICY of the machine, so do not run it on your own computer.
 . "$PSScriptRoot/../dynpass.ps1"
 $Dir = Join-Path $env:TEMP "dynpass-$([guid]::NewGuid())"
 [void](New-Item -ItemType Directory $Dir)
@@ -8,6 +9,13 @@ $realUser = $env:USERNAME; $user = 'dynpasstest'; $first = New-Password
 function Invoke-Tg($Token, $Method, $Body) {
     if ($Body.text -match '<code>(.+)</code>') { $script:last = $Matches[1] }
     [pscustomobject]@{ message_id = 1 }
+}
+function Set-Policy([int]$Complexity) {
+    $inf = Join-Path $Dir 'policy.inf'
+    "[Unicode]`r`nUnicode=yes`r`n[System Access]`r`nMinimumPasswordLength = 0`r`nPasswordComplexity = $Complexity`r`n[Version]`r`nsignature=`"`$CHICAGO`$`"`r`nRevision=1" |
+        Set-Content -LiteralPath $inf -Encoding Unicode
+    secedit /configure /db (Join-Path $Dir 'policy.sdb') /cfg $inf /areas SECURITYPOLICY /quiet
+    "secedit exit code $LASTEXITCODE, complexity $Complexity"
 }
 function Check($Name, $Ok) {
     if ($Ok) { "PASS $Name" } else { "FAIL $Name"; $script:failed++ }
@@ -25,6 +33,10 @@ try {
     Check 'old password does not' (-not (Test-WinPassword $first))
     Check 'second rotation' ((Invoke-Rotate) -and (Test-WinPassword $last))
     Check 'empty password is not accepted while one is set' (-not (Test-WinPassword ''))
+    # Windows Server demands complex passwords by default, Windows 10 and 11 do not
+    Set-Policy 1
+    Check 'strict policy: removal refused, password kept' (-not (Invoke-Off) -and (Test-WinPassword $last) -and -not (Get-State).off)
+    Set-Policy 0
     Check 'password removed' ((Invoke-Off) -and (Test-WinPassword ''))
     Check 'removed password no longer works' (-not (Test-WinPassword $last))
     Check 'password turned back on' ((Invoke-Rotate -TurnOn) -and (Test-WinPassword $last) -and -not (Test-WinPassword ''))

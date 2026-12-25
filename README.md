@@ -19,6 +19,8 @@ The bot has two buttons: **Remove password** and **Turn password on**. Taking th
 
 The laptop asks Telegram for new messages over HTTPS (long polling), so there are no open ports and no server. Only your own chat is obeyed. A sleeping laptop runs the command after it wakes up and gets online. Commands older than an hour are ignored, so a forgotten tap does not unlock it somewhere else.
 
+If Windows enforces password complexity, it refuses an empty password: the bot tells you and the old one stays.
+
 After a full restart, sign in once: the bot starts with your Windows session.
 
 ## Install
@@ -60,7 +62,7 @@ Edit `config.json` before installing.
 
 ```powershell
 ./tests/logic.ps1     # simulated, any OS
-./tests/windows.ps1   # real Windows API, needs admin, creates a temporary user
+./tests/windows.ps1   # real Windows API, CI only: changes the password policy
 ```
 
 ## License
