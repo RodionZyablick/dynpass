@@ -19,6 +19,7 @@ function Set-WinPassword($old, $new) {
 }
 function Invoke-Tg($Token, $Method, $Body) {
     if ($script:offline -gt 0) { $script:offline--; throw 'offline' }
+    if ($Method -eq 'sendMessage') { $script:note = $Body.text }
     $script:id++; $script:calls += "$Method "
     if ($Body.text -match '<code>(.+)</code>') { $script:last = $Matches[1] }
     [pscustomobject]@{ message_id = $script:id }
@@ -27,7 +28,7 @@ function Check($Name, $Ok) {
     if ($Ok) { "PASS $Name" } else { "FAIL $Name"; $script:failed++ }
 }
 
-Save-State ([pscustomobject]@{ token = 't'; chat = 1; current = 'old1'; msgId = 0; pending = ''; pendingMsgId = 0 })
+Save-State ([pscustomobject]@{ token = 't'; chat = 1; current = 'old1'; msgId = 0; pending = ''; pendingMsgId = 0; off = $false })
 Check 'rotates to the delivered password' ((Invoke-Rotate) -and $real -ceq $last)
 $old = $real
 Check 'rotates again and deletes the old message' ((Invoke-Rotate) -and $real -cne $old -and $calls -match 'deleteMessage')
@@ -45,6 +46,26 @@ $old = $real; $deny = $true
 Check 'Windows refuses: old password valid' (-not (Invoke-Rotate) -and $real -ceq $old)
 $deny = $false
 Check 'works after refusal' ((Invoke-Rotate) -and $real -ceq $last)
+$now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+function Msg($Text, $Chat = 1, $Date = $now, $Type = 'private') {
+    Invoke-BotMessage ([pscustomobject]@{ text = $Text; date = $Date; chat = [pscustomobject]@{ id = $Chat; type = $Type } })
+}
+$old = $real
+Msg 'Remove password' 2;  Check 'stranger is ignored' ($real -ceq $old)
+Msg 'Remove password' 1 $now 'group'; Check 'group chat is ignored' ($real -ceq $old)
+Msg 'Remove password' 1 ($now - 7200); Check 'stale command is ignored' ($real -ceq $old)
+Msg 'hello'; Check 'other text changes nothing' ($real -ceq $old)
+$deny = $true; Msg '/off'; $deny = $false
+Check 'refused removal keeps password and state' ($real -ceq $old -and -not (Get-State).off)
+Msg 'Снять пароль'; Check 'button removes the password' ($real -ceq '' -and (Get-State).off)
+Check 'unlock does not rotate while removed' ((Invoke-Rotate) -and $real -ceq '')
+Msg '/off'; Check 'second press is harmless' ($real -ceq '')
+$offline = 3; Msg '/on'; Check 'turning on offline changes nothing' ($real -ceq '')
+Msg 'Turn password on'; Check 'button turns it on' ($real -cne '' -and $real -ceq $last -and -not (Get-State).off)
+$old = $real; Msg '/on'; Check 'second press does not rotate' ($real -ceq $old)
+$crashAfter = $true; Msg '/off'; $crashAfter = $false
+Check 'crash after removal' ($real -ceq '')
+Msg '/on'; Check 'recovers' ($real -ceq $last -and $real -cne '')
 $real = 'manual'
 Check 'manual change is never overwritten' (-not (Invoke-Rotate) -and $real -ceq 'manual')
 

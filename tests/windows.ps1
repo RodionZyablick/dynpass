@@ -18,12 +18,16 @@ try {
     $env:USERNAME = $user
     Check 'valid password accepted' (Test-WinPassword $first)
     Check 'wrong password rejected' (-not (Test-WinPassword 'wrong-pass-1'))
-    Save-State ([pscustomobject]@{ token = 't'; chat = 1; current = $first; msgId = 0; pending = ''; pendingMsgId = 0 })
+    Save-State ([pscustomobject]@{ token = 't'; chat = 1; current = $first; msgId = 0; pending = ''; pendingMsgId = 0; off = $false })
     Check 'state is encrypted' ([IO.File]::ReadAllText($StateFile) -notmatch [regex]::Escape($first))
     Check 'first rotation' (Invoke-Rotate)
     Check 'delivered password works' (Test-WinPassword $last)
     Check 'old password does not' (-not (Test-WinPassword $first))
     Check 'second rotation' ((Invoke-Rotate) -and (Test-WinPassword $last))
+    Check 'empty password is not accepted while one is set' (-not (Test-WinPassword ''))
+    Check 'password removed' ((Invoke-Off) -and (Test-WinPassword ''))
+    Check 'removed password no longer works' (-not (Test-WinPassword $last))
+    Check 'password turned back on' ((Invoke-Rotate -TurnOn) -and (Test-WinPassword $last) -and -not (Test-WinPassword ''))
     if (Test-Path $LogFile) { Get-Content $LogFile -Encoding UTF8 }
     $env:USERNAME = $realUser
     Register-DynPassTask 'C:\some path\dynpass.ps1'

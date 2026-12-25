@@ -2,5 +2,6 @@
   "language": "auto",
   "passwordLength": 12,
   "digitsOnly": false,
-  "proxy": ""
+  "proxy": "",
+  "commandMaxAgeMinutes": 60
 }
