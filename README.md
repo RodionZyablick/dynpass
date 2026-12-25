@@ -1,34 +1,41 @@
 # DynPass
 
-One-time Windows password delivered to your Telegram. [Русская версия](README.ru.md)
+[![tests](https://github.com/RodionZyablick/dynpass/actions/workflows/test.yml/badge.svg)](https://github.com/RodionZyablick/dynpass/actions/workflows/test.yml) · [Русская версия](README.ru.md)
 
-Every time you unlock your laptop, the password you just typed stops working and the next one arrives from your own Telegram bot. Someone who watched you type it gains nothing.
+**Your Windows password works once.** Each time you unlock the laptop, it changes, and your own Telegram bot sends you the next one. Someone who watched you type it gains nothing.
+
+![Animation: you type the password from Telegram, the laptop unlocks, a new password arrives and the old one is rejected](docs/rotate-en.gif)
+
+[Install](#install) · [Settings](#settings) · [Security](#security)
 
 ## How it works
 
 1. You sign in or unlock Windows.
-2. DynPass generates a new random password and sends it to you.
-3. Only after Telegram confirms delivery does it change the Windows password.
-4. The previous message is deleted.
+2. DynPass generates a random password and sends it to you.
+3. Only after Telegram confirms delivery does it change the Windows password, then it deletes the previous message.
 
-Task Scheduler starts the rotation on logon and unlock. If you are offline, the password stays the same and delivery is retried for about 30 minutes.
+If you are offline, the password stays the same and delivery is retried for about 30 minutes. The next password is always on your phone before you need it.
 
 ## Remove the password from your phone
 
-The bot has two buttons: **Remove password** and **Turn password on**. Taking the laptop home? One tap and it opens without a password until you turn it back on.
+Taking the laptop home? Tap **Remove password** in the bot, and it opens without one until you tap **Turn password on**.
 
-The laptop asks Telegram for new messages over HTTPS (long polling), so there are no open ports and no server. Only your own chat is obeyed. A sleeping laptop runs the command after it wakes up and gets online. Commands older than an hour are ignored, so a forgotten tap does not unlock it somewhere else.
+![Animation: you tap Remove password on the phone, the laptop wakes up, gets the command and opens without a password](docs/remove-en.gif)
 
-If Windows enforces password complexity, it refuses an empty password: the bot tells you and the old one stays.
+- **No open ports, no server.** The laptop itself asks Telegram for new messages over HTTPS (long polling).
+- **Only your chat is obeyed.**
+- **A sleeping laptop** runs the command after it wakes up and gets online. Commands older than an hour are ignored, so a forgotten tap does not unlock it somewhere else.
+- **After a restart** sign in once: the bot starts with your Windows session.
+- **If Windows enforces password complexity**, it refuses an empty password. The bot tells you, and the old password stays.
 
-After a full restart, sign in once: the bot starts with your Windows session.
+<sub>The animations are illustrations, not screen recordings.</sub>
 
 ## Install
 
 Needs Windows 10 or 11 and a **local** account. Microsoft accounts are not supported.
 
 1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
-2. Download this repository and run `install.bat`.
+2. [Download the ZIP](https://github.com/RodionZyablick/dynpass/archive/refs/heads/main.zip), unpack it and run `install.bat`.
 3. Enter your current password and the token, then send your bot any message.
 4. Press Win+L and sign in with the password from Telegram.
 
