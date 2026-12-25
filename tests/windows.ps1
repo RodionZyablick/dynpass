@@ -1,4 +1,4 @@
-# Real Windows API check. Creates a temporary local user, needs admin rights. Meant for CI.
+﻿# Real Windows API check. Creates a temporary local user, needs admin rights. Meant for CI.
 . "$PSScriptRoot/../dynpass.ps1"
 $Dir = Join-Path $env:TEMP "dynpass-$([guid]::NewGuid())"
 [void](New-Item -ItemType Directory $Dir)

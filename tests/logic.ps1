@@ -1,4 +1,4 @@
-# Rotation logic with simulated Windows and Telegram. Runs on any OS.
+﻿# Rotation logic with simulated Windows and Telegram. Runs on any OS.
 . "$PSScriptRoot/../dynpass.ps1"
 $Dir = Join-Path ([IO.Path]::GetTempPath()) "dynpass-$([guid]::NewGuid())"
 [void](New-Item -ItemType Directory $Dir)
